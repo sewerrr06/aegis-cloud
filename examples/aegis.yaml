@@ -1,0 +1,8 @@
+version: 1
+services:
+  checkout:
+    resource: ecs:checkout-api
+    dependencies:
+      - target: rds:catalog-db
+        type: depends_on
+        required: true

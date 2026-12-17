@@ -1,0 +1,35 @@
+name: aegis-cloud
+x-app: &app
+  image: aegis:dev
+  environment:
+    DATABASE_URL: postgresql+psycopg://aegis:local@db/aegis
+    BROKER: redis://redis:6379/0
+    AWS_EC2_METADATA_DISABLED: "true"
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  restart: unless-stopped
+services:
+  db:
+    image: postgres:17
+    environment: {POSTGRES_USER: aegis, POSTGRES_PASSWORD: local}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","aegis"]
+      interval: 2s
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 2s
+    restart: unless-stopped
+  api:
+    <<: *app
+    build: .
+    ports: ["127.0.0.1:8765:8765"]
+  worker:
+    <<: *app
+    command: celery -A main:worker worker -c 2 -l WARNING
+volumes:
+  data:
